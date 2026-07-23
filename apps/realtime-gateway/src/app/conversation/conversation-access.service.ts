@@ -2,10 +2,11 @@ import {
   Injectable,
   OnApplicationShutdown,
   OnModuleInit,
+  Inject
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
-import { Inject } from '@nestjs/common';
+
 import {
   createClient,
   createCluster,

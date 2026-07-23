@@ -117,7 +117,7 @@ export class RedisIoAdapter extends IoAdapter {
       this.logger.error(`Redis subscriber error: ${error.message}`);
     });
 
-    // Actually connect to Redis (this is where the "magic" happens)
+    //connect to Redis (this is where the "magic" happens)
     await Promise.all([this.pubClient.connect(), this.subClient.connect()]);
   }
 
