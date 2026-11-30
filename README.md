@@ -314,7 +314,7 @@ const socket = io('http://localhost:3001/chat', {
 ## Health and metrics
 
 | Service | Liveness | Readiness | Metrics |
-| --- | --- | --- |
+|---|---|---|---|
 | Realtime gateway | `http://localhost:3001/health/live` | `http://localhost:3001/health/ready` | `http://localhost:3001/metrics` |
 | Chat service | `http://localhost:3002/health/live` | `http://localhost:3002/health/ready` | `http://localhost:3002/metrics` |
 
