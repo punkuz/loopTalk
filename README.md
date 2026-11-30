@@ -50,13 +50,15 @@ JWT. The API gateway does not proxy WebSocket traffic.
 | `user-service` | — | User creation, lookup, search, and deletion | PostgreSQL, RabbitMQ |
 | `chat-service` | 3002 | Conversations, history, unread counts, receipt storage | MongoDB, Redis, Kafka, RabbitMQ |
 | `realtime-gateway` | 3001 | Socket.IO authentication, live delivery, presence, typing, receipts | Redis, Kafka, RabbitMQ |
-| `social-test-client` | 4200 | LoopTalk frontend starter and manual end-to-end test client | HTTP REST, Socket.IO |
+| `LoopTalk frontend` | 4200 | Browser application starter and manual end-to-end test client | HTTP REST, Socket.IO |
 
 ## LoopTalk frontend
 
-`apps/social-test-client` is the current LoopTalk frontend starter. Today it
-is a lightweight HTML, CSS, and JavaScript application used to exercise the
-backend end to end. It already supports:
+The LoopTalk frontend is the current browser application starter. Today it is
+a lightweight HTML, CSS, and JavaScript application used to exercise the
+backend end to end. Its current Nx project name is `@org/social-test-client`
+and its source lives in `apps/social-test-client`; those technical names can be
+renamed later without changing the LoopTalk product name. It already supports:
 
 - Signup, login, and JWT session handling
 - User directory and starting direct or group conversations
@@ -140,7 +142,7 @@ Start all backend services:
 npm exec nx -- run-many -t serve -p @org/user-service @org/chat-service @org/api-gateway @org/realtime-gateway --parallel=4
 ```
 
-Start the LoopTalk frontend starter in another terminal:
+Start the LoopTalk frontend in another terminal:
 
 ```sh
 npm exec nx -- serve @org/social-test-client
@@ -148,6 +150,52 @@ npm exec nx -- serve @org/social-test-client
 
 Open <http://localhost:4200>. Use a private window or another browser profile
 to sign in as a second user and test both sides of a LoopTalk conversation.
+
+## Product roadmap / remaining work
+
+LoopTalk already has the core realtime chat foundation. The following features
+are not part of the current starter and are sensible next steps.
+
+### Identity and account security
+
+- OAuth sign-in and account linking, such as Google, Apple, or GitHub
+- Refresh tokens, secure logout from all devices, and token rotation
+- Email verification, password reset, and change-password flows
+- Optional multi-factor authentication
+- Login/device history and suspicious-login alerts
+
+### Messaging and conversation features
+
+- Add/remove group members, group admin roles, ownership transfer, and group
+  settings
+- Edit, delete, forward, reply to, pin, and react to messages
+- Message search, media gallery, shared files, and link previews
+- Voice messages, audio/video calling, and screen sharing
+- User blocking, reporting, moderation tools, and content policies
+- User profiles, avatars, custom notification and privacy settings
+
+### Notifications and user experience
+
+- Mobile push notifications and browser notifications for offline users
+- Email notifications where appropriate
+- Notification preferences per user and per conversation
+- A polished responsive frontend, accessibility work, dark mode, localisation,
+  and offline/reconnect behaviour
+
+### Production hardening
+
+- REST API rate limits, abuse prevention, CAPTCHA where needed, and upload
+  malware scanning
+- Object storage and CDN-backed attachments instead of local disk storage
+- Database backups, retention policies, disaster recovery, and data exports
+- CI/CD, secret management, container registry, staging environments, and
+  infrastructure-as-code
+- Distributed tracing, dashboards, alerting, Kafka consumer-lag alerts, and
+  regular capacity/load testing
+- End-to-end browser tests, security tests, and a formal API/Socket.IO contract
+
+OAuth is therefore not implemented yet; it belongs in the identity and account
+security phase above.
 
 ## Main HTTP endpoints
 
