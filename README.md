@@ -2,10 +2,7 @@
 
 ## Distributed Real-Time Messaging App
 
-LoopTalk is an Nx-based microservices starter built with NestJS, Kafka,
-RabbitMQ, Redis, PostgreSQL, MongoDB, and Socket.IO. It supports scalable
-realtime messaging, group conversations, presence, delivery receipts, and
-asynchronous event processing.
+LoopTalk is a distributed real-time messaging platform built as an Nx monorepo using NestJS, Kafka, RabbitMQ, Redis, PostgreSQL, MongoDB, and Socket.IO. It supports realtime messaging, group conversations, presence, delivery receipts, and asynchronous event processing.
 
 It contains both the backend platform and the starting point for the LoopTalk
 frontend application.
