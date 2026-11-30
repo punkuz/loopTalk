@@ -1,12 +1,14 @@
-# Social Backend
+# LoopTalk
 
-An Nx monorepo for a social application backend with authenticated users,
-private and group conversations, realtime messaging, attachments, presence,
-typing indicators, and delivery/read receipts.
+## Distributed Real-Time Messaging App
 
-The project uses NestJS services, RabbitMQ for service-to-service requests,
-Kafka for durable chat events, Redis for realtime coordination, PostgreSQL for
-users, and MongoDB for chat data.
+LoopTalk is an Nx-based microservices starter built with NestJS, Kafka,
+RabbitMQ, Redis, PostgreSQL, MongoDB, and Socket.IO. It supports scalable
+realtime messaging, group conversations, presence, delivery receipts, and
+asynchronous event processing.
+
+It contains both the backend platform and the starting point for the LoopTalk
+frontend application.
 
 ## What it does
 
@@ -48,7 +50,27 @@ JWT. The API gateway does not proxy WebSocket traffic.
 | `user-service` | — | User creation, lookup, search, and deletion | PostgreSQL, RabbitMQ |
 | `chat-service` | 3002 | Conversations, history, unread counts, receipt storage | MongoDB, Redis, Kafka, RabbitMQ |
 | `realtime-gateway` | 3001 | Socket.IO authentication, live delivery, presence, typing, receipts | Redis, Kafka, RabbitMQ |
-| `social-test-client` | 4200 | Small browser client for manual end-to-end testing | — |
+| `social-test-client` | 4200 | LoopTalk frontend starter and manual end-to-end test client | HTTP REST, Socket.IO |
+
+## LoopTalk frontend
+
+`apps/social-test-client` is the current LoopTalk frontend starter. Today it
+is a lightweight HTML, CSS, and JavaScript application used to exercise the
+backend end to end. It already supports:
+
+- Signup, login, and JWT session handling
+- User directory and starting direct or group conversations
+- Conversation list, message history, unread counts, and hiding chats
+- Socket.IO authentication and realtime messages
+- Photos and file attachments
+- Online/offline presence, typing indicators, and message status updates
+- Sent, delivered, and seen receipts
+
+It is intended to grow into the full LoopTalk application: a polished,
+responsive messaging experience for private and group chat, user discovery,
+attachments, presence, notifications, and multi-device realtime use. The
+backend API and Socket.IO contract described below are the foundation for that
+frontend.
 
 ## Realtime message flow
 
@@ -118,14 +140,14 @@ Start all backend services:
 npm exec nx -- run-many -t serve -p @org/user-service @org/chat-service @org/api-gateway @org/realtime-gateway --parallel=4
 ```
 
-Start the test client in another terminal:
+Start the LoopTalk frontend starter in another terminal:
 
 ```sh
 npm exec nx -- serve @org/social-test-client
 ```
 
 Open <http://localhost:4200>. Use a private window or another browser profile
-to sign in as a second user and test both sides of a conversation.
+to sign in as a second user and test both sides of a LoopTalk conversation.
 
 ## Main HTTP endpoints
 
