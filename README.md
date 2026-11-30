@@ -1,115 +1,218 @@
-# New Nx Repository
+# Social Backend
 
-## Social backend test client
+An Nx monorepo for a social application backend with authenticated users,
+private and group conversations, realtime messaging, attachments, presence,
+typing indicators, and delivery/read receipts.
 
-A simple HTML, CSS, and JavaScript playground is available at
-`apps/social-test-client`. See its README for startup commands and the manual
-test flow.
+The project uses NestJS services, RabbitMQ for service-to-service requests,
+Kafka for durable chat events, Redis for realtime coordination, PostgreSQL for
+users, and MongoDB for chat data.
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+## What it does
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+- Signup and login with JWT authentication
+- User directory and user search
+- Direct and group conversations
+- Realtime Socket.IO messaging across multiple gateway instances
+- Message states: sent, delivered, and seen
+- Online/offline presence and typing indicators
+- Message history, unread counts, and per-user hidden conversations
+- Photo/file uploads for chat attachments
+- Kafka-backed bulk, idempotent MongoDB writes for messages and receipts
+- Health checks and Prometheus metrics
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/docs/technologies/typescript/introduction?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
-## Finish your Nx platform setup
+## Architecture
 
-🚀 [Finish setting up your workspace](https://cloud.nx.app/connect/Ret2MI3o56) to get faster builds with remote caching, distributed task execution, and self-healing CI. [Learn more about Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud).
-## Generate a library
+```text
+Browser
+  |-- HTTP REST + JWT --> API gateway --> RabbitMQ --> user-service --> PostgreSQL
+  |                                      |
+  |                                      +--> chat-service --> MongoDB
+  |
+  +-- Socket.IO + JWT --> realtime-gateway --> Redis (presence + Socket.IO adapter)
+                                      |
+                                      +--> Kafka --> chat-service (bulk storage)
+                                                |
+                                                +--> realtime-gateway (fanout)
+```
+
+The browser first logs in through the API gateway and receives a JWT. It then
+opens a separate Socket.IO connection to the realtime gateway using that same
+JWT. The API gateway does not proxy WebSocket traffic.
+
+## Services
+
+| Service | Default port | Responsibility | Storage / transport |
+| --- | ---: | --- | --- |
+| `api-gateway` | 3000 | Public REST API, login, JWT-protected chat and upload endpoints | RabbitMQ clients |
+| `user-service` | — | User creation, lookup, search, and deletion | PostgreSQL, RabbitMQ |
+| `chat-service` | 3002 | Conversations, history, unread counts, receipt storage | MongoDB, Redis, Kafka, RabbitMQ |
+| `realtime-gateway` | 3001 | Socket.IO authentication, live delivery, presence, typing, receipts | Redis, Kafka, RabbitMQ |
+| `social-test-client` | 4200 | Small browser client for manual end-to-end testing | — |
+
+## Realtime message flow
+
+1. The frontend emits `chat.send` to the realtime gateway.
+2. The gateway verifies the socket JWT and conversation membership.
+3. The gateway publishes the message to Kafka, keyed by `conversationId`.
+4. The chat service consumes Kafka events and writes messages in MongoDB bulk
+   operations.
+5. The realtime gateway consumes the same event and emits the message to each
+   recipient's `user:<id>` room through the Redis Socket.IO adapter.
+6. A recipient emits `chat.delivered` or `chat.seen`; those receipts travel
+   through Kafka, are stored in MongoDB, and are sent back to the original
+   sender.
+
+This allows users connected to different realtime-gateway instances to chat in
+realtime while avoiding one MongoDB write per incoming socket event.
+
+## Local requirements
+
+- Node.js and npm
+- Docker Desktop
+
+Docker supplies Kafka, Redis, RabbitMQ, PostgreSQL, and MongoDB locally.
+
+## Local setup
+
+Install dependencies:
 
 ```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+npm install
 ```
 
-## Run tasks
-
-To build the library use:
+Create local environment files from the examples:
 
 ```sh
-npx nx run pkg1:build
+cp apps/api-gateway/.env.example apps/api-gateway/.env
+cp apps/chat-service/.env.example apps/chat-service/.env
+cp apps/realtime-gateway/.env.example apps/realtime-gateway/.env
 ```
 
-To run any task with Nx use:
+Create a root `.env` for `user-service` with your local PostgreSQL values:
+
+```dotenv
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=myuser
+DB_PASSWORD=mypassword
+DB_NAME=roomdatabase
+RABBITMQ_URL=amqp://localhost:5672
+USER_QUEUE=user_queue
+```
+
+Use one identical value for `JWT_SECRET` in API gateway, chat service, and
+realtime gateway. Use one identical, separate value for
+`MESSAGE_RECEIPT_SECRET` in chat service and realtime gateway.
+
+Start local infrastructure and create Kafka topics:
 
 ```sh
-npx nx run <project-name>:<target>
+docker compose -f compose.local.yml up -d
+docker compose -f compose.local.yml up kafka-init
 ```
 
-These targets are either [inferred automatically](https://nx.dev/docs/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/docs/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Versioning and releasing
-
-To version and release the library use
-
-```
-npx nx release
-```
-
-Pass `--dry-run` to see what would happen without actually releasing the library.
-
-[Learn more about Nx release &raquo;](https://nx.dev/docs/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Keep TypeScript project references up to date
-
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
+Start all backend services:
 
 ```sh
-npx nx sync
+npm exec nx -- run-many -t serve -p @org/user-service @org/chat-service @org/api-gateway @org/realtime-gateway --parallel=4
 ```
 
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
+Start the test client in another terminal:
 
 ```sh
-npx nx sync:check
+npm exec nx -- serve @org/social-test-client
 ```
 
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
+Open <http://localhost:4200>. Use a private window or another browser profile
+to sign in as a second user and test both sides of a conversation.
 
-## Nx Cloud
+## Main HTTP endpoints
 
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+All API-gateway endpoints are under `/api/v1`.
 
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/auth/signup` | Create a user and return a JWT |
+| `POST` | `/api/v1/auth/login` | Sign in and return a JWT |
+| `GET` | `/api/v1/user/directory` | List/search users that can be added to a chat |
+| `POST` | `/api/v1/chat/conversations` | Create or reopen a direct chat, or create a group |
+| `GET` | `/api/v1/chat/conversations` | Get the current user's conversation list |
+| `GET` | `/api/v1/chat/conversations/:conversationId/messages` | Get message history; supports `limit` and `before` |
+| `DELETE` | `/api/v1/chat/conversations/:conversationId` | Hide a conversation for the current user |
+| `POST` | `/api/v1/chat/uploads/photos` | Upload an image attachment |
+| `POST` | `/api/v1/chat/uploads/files` | Upload a file attachment |
 
-### Set up CI (non-Github Actions CI)
+Protected HTTP endpoints require:
 
-**Note:** This is only required if your CI provider is not GitHub Actions.
+```http
+Authorization: Bearer <access_token>
+```
 
-Use the following command to configure a CI workflow for your workspace:
+## Socket.IO events
+
+Connect to the `/chat` namespace using the JWT:
+
+```ts
+const socket = io('http://localhost:3001/chat', {
+  transports: ['websocket'],
+  auth: { token: accessToken },
+});
+```
+
+| Frontend emits | Purpose |
+| --- | --- |
+| `chat.join` | Join a conversation's temporary room for typing events |
+| `chat.open` / `chat.close` | Mark the conversation currently visible in this browser tab |
+| `chat.send` | Send a message or attachment metadata |
+| `chat.typing` | Start/stop typing indicator |
+| `chat.delivered` | Confirm a received message reached the client |
+| `chat.seen` | Confirm a received message was displayed in the open conversation |
+| `presence.subscribe` | Receive presence updates for selected users |
+| `chat.ping` | Refresh presence heartbeat |
+
+| Frontend receives | Purpose |
+| --- | --- |
+| `chat.connected` | Socket JWT was accepted |
+| `chat.message` | A new message arrived |
+| `chat.message.sent` | Sender's message was accepted by Kafka |
+| `chat.message.delivered` / `chat.message.seen` | Receipt update for a sent message |
+| `chat.typing` | Another member started/stopped typing |
+| `presence.snapshot` / `presence.changed` | Current or changed online status |
+| `chat.error` | Socket request was rejected |
+
+## Health and metrics
+
+| Service | Liveness | Readiness | Metrics |
+| --- | --- | --- |
+| Realtime gateway | `http://localhost:3001/health/live` | `http://localhost:3001/health/ready` | `http://localhost:3001/metrics` |
+| Chat service | `http://localhost:3002/health/live` | `http://localhost:3002/health/ready` | `http://localhost:3002/metrics` |
+
+## Useful Nx commands
 
 ```sh
-npx nx g ci-workflow
+# List projects
+npm exec nx -- show projects
+
+# Build all backend services
+npm exec nx -- run-many -t build -p @org/api-gateway @org/user-service @org/chat-service @org/realtime-gateway
+
+# Run tests
+npm exec nx -- run-many -t test -p @org/api-gateway @org/user-service @org/chat-service @org/realtime-gateway
+
+# Type-check and lint
+npm exec nx -- run-many -t typecheck lint -p @org/api-gateway @org/user-service @org/chat-service @org/realtime-gateway
 ```
 
-[Learn more about Nx on CI](https://nx.dev/docs/features/ci-features?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Storage model
 
-## Install Nx Console
+- PostgreSQL stores users and login-related user information.
+- MongoDB stores conversations, chat messages, and message receipts.
+- Redis stores Socket.IO coordination, temporary presence data, and cached
+  conversation membership.
+- Kafka stores durable chat-message and receipt events before database storage
+  and realtime fanout.
+- RabbitMQ carries request/response communication between NestJS services.
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Plugins](https://nx.dev/docs/concepts/nx-plugins)
-- [Nx Cloud](https://nx.dev/nx-cloud)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+For Kubernetes deployment, production secrets, MongoDB indexes, metrics, and
+load testing, see [deploy/README.md](deploy/README.md).
