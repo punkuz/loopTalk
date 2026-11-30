@@ -74,6 +74,10 @@ attachments, presence, notifications, and multi-device realtime use. The
 backend API and Socket.IO contract described below are the foundation for that
 frontend.
 
+The production frontend will be a separate **Next.js application** in this Nx
+workspace. The current browser starter is useful for testing the backend, but
+it is not the final LoopTalk frontend.
+
 ## Realtime message flow
 
 1. The frontend emits `chat.send` to the realtime gateway.
@@ -151,51 +155,107 @@ npm exec nx -- serve @org/social-test-client
 Open <http://localhost:4200>. Use a private window or another browser profile
 to sign in as a second user and test both sides of a LoopTalk conversation.
 
-## Product roadmap / remaining work
+## Product feature tracker
 
-LoopTalk already has the core realtime chat foundation. The following features
-are not part of the current starter and are sensible next steps.
+Use this as the LoopTalk build checklist. `[x]` means the starter already has
+the feature. `[ ]` means it still needs product/design/engineering work.
 
-### Identity and account security
+### Frontend: Next.js application
 
-- OAuth sign-in and account linking, such as Google, Apple, or GitHub
-- Refresh tokens, secure logout from all devices, and token rotation
-- Email verification, password reset, and change-password flows
-- Optional multi-factor authentication
-- Login/device history and suspicious-login alerts
+- [ ] Create the LoopTalk Next.js app in the Nx workspace
+- [ ] Configure frontend environment values for the API and Socket.IO URLs
+- [ ] Choose and configure the UI system, design tokens, fonts, and icons
+- [ ] Build public pages: landing page, login, signup, reset password, and legal pages
+- [ ] Build authenticated layout: navigation, profile menu, loading states, and error boundaries
+- [ ] Build user directory, search, and start-conversation UI
+- [ ] Build conversation list, unread badges, last-message preview, and search
+- [ ] Build direct and group chat screens with message pagination
+- [ ] Build the message composer: text, emoji, attachments, retry, and upload progress
+- [ ] Connect Socket.IO lifecycle: connect, reconnect, disconnect, and error UI
+- [ ] Render sent, delivered, seen, presence, and typing states in the UI
+- [ ] Build group management, profile, settings, notification, and privacy screens
+- [ ] Add browser push notification permission and notification UX
+- [ ] Add responsive mobile/tablet/desktop layouts
+- [ ] Add dark mode, accessibility, localisation, timezone formatting, and RTL support
+- [ ] Add offline/reconnect UX, queued sends, and sync conflict handling
+- [ ] Add frontend unit, component, integration, and end-to-end tests
 
-### Messaging and conversation features
+### Backend: identity and account security
 
-- Add/remove group members, group admin roles, ownership transfer, and group
-  settings
-- Edit, delete, forward, reply to, pin, and react to messages
-- Message search, media gallery, shared files, and link previews
-- Voice messages, audio/video calling, and screen sharing
-- User blocking, reporting, moderation tools, and content policies
-- User profiles, avatars, custom notification and privacy settings
+- [x] Email-and-password signup
+- [x] Email-and-password login with JWT access token
+- [x] User directory and user search
+- [x] Basic role-based route protection
+- [ ] OAuth sign-in and account linking: Google, Apple, GitHub, and others
+- [ ] Refresh tokens, token rotation, and logout from one/all devices
+- [ ] Email verification
+- [ ] Forgot-password and reset-password flow
+- [ ] Change-password flow
+- [ ] Multi-factor authentication
+- [ ] Device/session management and suspicious-login alerts
+- [ ] Account deletion, export, and privacy controls
 
-### Notifications and user experience
+### Backend: profiles and social features
 
-- Mobile push notifications and browser notifications for offline users
-- Email notifications where appropriate
-- Notification preferences per user and per conversation
-- A polished responsive frontend, accessibility work, dark mode, localisation,
-  and offline/reconnect behaviour
+- [ ] Profile pages, avatars, bios, and usernames/handles
+- [ ] Profile editing and avatar image processing
+- [ ] User blocking and unblocking
+- [ ] User reporting, moderation queues, and admin tools
+- [ ] Contacts, friends/following, invitations, and privacy rules
 
-### Production hardening
+### Backend: conversations and messages
 
-- REST API rate limits, abuse prevention, CAPTCHA where needed, and upload
-  malware scanning
-- Object storage and CDN-backed attachments instead of local disk storage
-- Database backups, retention policies, disaster recovery, and data exports
-- CI/CD, secret management, container registry, staging environments, and
-  infrastructure-as-code
-- Distributed tracing, dashboards, alerting, Kafka consumer-lag alerts, and
-  regular capacity/load testing
-- End-to-end browser tests, security tests, and a formal API/Socket.IO contract
+- [x] Direct conversations
+- [x] Group conversations
+- [x] Conversation list, last-message preview, unread count, and history
+- [x] Hide a conversation for one user without deleting it for others
+- [x] Realtime text messages across gateway instances
+- [x] Photo and file attachments
+- [x] Sent, delivered, and seen receipts
+- [x] Presence and typing indicators
+- [ ] Add/remove group members
+- [ ] Group administrators, ownership transfer, permissions, and settings
+- [ ] Rename groups and change group images
+- [ ] Edit and delete messages
+- [ ] Reply/quote messages, forward messages, pin messages, and reactions
+- [ ] Mentions, hashtags, message links, and link previews
+- [ ] Message search, filters, media gallery, and shared-file browser
+- [ ] Message retention, disappearing messages, and archive controls
+- [ ] Voice messages, polls, location sharing, and contact sharing
+- [ ] Audio/video calls and screen sharing
 
-OAuth is therefore not implemented yet; it belongs in the identity and account
-security phase above.
+### Backend: notifications and delivery
+
+- [x] Live Socket.IO events while the user is connected
+- [ ] Browser push notifications for offline users
+- [ ] Mobile push notifications for iOS and Android
+- [ ] Email notifications where appropriate
+- [ ] Notification preferences per user and per conversation
+- [ ] Read/receipt privacy controls
+
+### Backend: attachment and media platform
+
+- [x] Local photo/file upload endpoint with access-token protection
+- [ ] Object storage, such as S3, R2, or GCS, instead of local disk
+- [ ] CDN delivery, signed URLs, thumbnail generation, and image optimisation
+- [ ] Antivirus/malware scanning and content-type validation pipeline
+- [ ] Attachment quotas, retention rules, and storage-cost reporting
+
+### Backend: reliability, security, and operations
+
+- [x] Kafka event flow, idempotent bulk MongoDB storage, and dead-letter topic
+- [x] Redis-backed Socket.IO scaling, presence, and membership caching
+- [x] Health endpoints, Prometheus metrics, Kubernetes manifests, and load-test tooling
+- [ ] REST API rate limits, abuse controls, CAPTCHA, and IP/device throttling
+- [ ] API versioning policy, OpenAPI/Swagger documentation, and SDKs
+- [ ] Centralized structured logs, distributed tracing, dashboards, and alerts
+- [ ] Kafka consumer-lag, dead-letter, database-latency, and error-rate alerts
+- [ ] Automated database backups, restore drills, retention, and disaster recovery
+- [ ] CI/CD, image registry, secret manager integration, and separate staging/production environments
+- [ ] Infrastructure-as-code for cloud resources
+- [ ] Dependency scanning, security tests, penetration testing, and threat modelling
+- [ ] End-to-end browser tests and contract tests for REST and Socket.IO
+- [ ] Regular high-scale load, soak, and failure-recovery tests
 
 ## Main HTTP endpoints
 
