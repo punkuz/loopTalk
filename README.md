@@ -311,6 +311,16 @@ const socket = io('http://localhost:3001/chat', {
 | `presence.snapshot` / `presence.changed` | Current or changed online status |
 | `chat.error` | Socket request was rejected |
 
+## Project status
+
+loopTalk is actively under development.
+
+The current focus is building a reliable distributed messaging foundation. The project is being developed incrementally, with a focus on microservices architecture, realtime communication, message persistence, and reliable event processing.
+
+The backend is still evolving, and several areas remain under development, including authentication and OAuth, social features, advanced messaging capabilities, the complete user-facing application, security hardening, testing, and production operations.
+
+This is not yet a production-ready product. The long-term goal is to build a scalable social messaging platform for the South Asian market.
+
 ## Health and metrics
 
 | Service | Liveness | Readiness | Metrics |
